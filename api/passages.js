@@ -14,7 +14,7 @@ function passageId(ref) {
   return c === c2 && v === v2 ? `${b}.${c}.${v}` : `${b}.${c}.${v}-${b}.${c2}.${v2}`;
 }
 
-// Fallback when no Anthropic key is set: keyword -> references
+// Fallback when no AI key is set: keyword -> references
 const FB = {
   anxi: ["Philippians 4:6-7", "Anxious? Bring it to God and let his peace guard you."],
   worr: ["Matthew 6:34", "One day at a time."],
@@ -31,6 +31,9 @@ const FB = {
   shame: ["Romans 8:1", "No condemnation for those in Christ."],
   lonel: ["Deuteronomy 31:6", "You are not walking alone."],
   thank: ["Psalm 107:1", "Gratitude is the right response to a good God."],
+  forgiv: ["Colossians 3:13", "Forgiving others flows from having been forgiven."],
+  resent: ["Ephesians 4:31-32", "Let go of bitterness; kindness and forgiveness follow."],
+  bitter: ["Hebrews 12:15", "Don't let a root of bitterness take hold."],
 };
 function fallbackPick(text) {
   const s = text.toLowerCase(), out = [];
@@ -39,23 +42,36 @@ function fallbackPick(text) {
 }
 
 async function pick(text) {
-  if (!process.env.ANTHROPIC_API_KEY) return fallbackPick(text);
+  const useGroq = !!process.env.GROQ_API_KEY;
+  if (!useGroq && !process.env.ANTHROPIC_API_KEY) return fallbackPick(text);
+  const prompt = `A person shares what they are going through: "${text.replace(/"/g, "'")}"\n\nChoose 3 Bible passages that speak directly to the specific situation, not generic comfort verses, with each passage addressing a different aspect of what they shared. Be pastorally compassionate and never shaming, and match passages to the actual issue (for example, struggling to forgive someone calls for passages about forgiving others, not about being forgiven). Give references only, each within one chapter and at most 6 verses, in the form "Philippians 4:6-7" or "Psalm 23:4". Add one gentle sentence ("note") tying each to their situation. Return ONLY a JSON array like [{"ref":"Psalm 23:4","note":"..."}].`;
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({
-        model: "claude-sonnet-5-5",
-        max_tokens: 500,
-        messages: [{ role: "user", content:
-          `A person shares what they are going through: "${text.replace(/"/g, "'")}"\n\nChoose 3 Bible passages that speak directly to it. Give references only, each within one chapter and at most 6 verses, in the form "Philippians 4:6-7" or "Psalm 23:4". Add one gentle sentence ("note") tying each to their situation. Return ONLY a JSON array like [{"ref":"Psalm 23:4","note":"..."}].` }],
-      }),
-    });
-    const d = await r.json();
-    const arr = JSON.parse(d.content[0].text.replace(/```json|```/g, "").trim());
-    const ok = arr.filter((v) => passageId(v.ref)).slice(0, 3);
+    let raw;
+    if (useGroq) {
+      // Free tier. Override the model with GROQ_MODEL if Groq retires this one.
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+        body: JSON.stringify({ model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile", max_tokens: 500, temperature: 0.4, messages: [{ role: "user", content: prompt }] }),
+      });
+      const d = await r.json();
+      if (!d.choices) throw new Error("Groq: " + JSON.stringify(d.error || d).slice(0, 200));
+      raw = d.choices[0].message.content;
+    } else {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 500, messages: [{ role: "user", content: prompt }] }),
+      });
+      const d = await r.json();
+      if (!d.content) throw new Error("Anthropic: " + JSON.stringify(d.error || d).slice(0, 200));
+      raw = d.content[0].text;
+    }
+    const json = raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1);
+    const ok = JSON.parse(json).filter((v) => v && passageId(v.ref)).slice(0, 3);
     return ok.length ? ok : fallbackPick(text);
   } catch (e) {
+    console.error("AI pick failed, using fallback:", e && e.message);
     return fallbackPick(text);
   }
 }
