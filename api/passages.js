@@ -52,7 +52,7 @@ async function pick(text) {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${process.env.GROQ_API_KEY}` },
-        body: JSON.stringify({ model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile", max_tokens: 500, temperature: 0.4, messages: [{ role: "user", content: prompt }] }),
+        body: JSON.stringify({ model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile", max_tokens: 2000, temperature: 0.4, reasoning_effort: "low", messages: [{ role: "user", content: prompt }] }),
       });
       const d = await r.json();
       if (!d.choices) throw new Error("Groq: " + JSON.stringify(d.error || d).slice(0, 200));
