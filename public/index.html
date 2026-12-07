@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word for the Moment</title>
+<style>
+:root{--bg:#f6f1e7;--card:#fffdf8;--ink:#2a2420;--mute:#7a6e63;--accent:#8a5a2b;--line:#e3d8c4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1713;--card:#25201a;--ink:#efe6d8;--mute:#a79a8a;--accent:#d9a766;--line:#3a3128;color-scheme:dark}}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.55}
+main{max-width:640px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:28px;margin:0 0 4px;font-weight:600}
+.sub{color:var(--mute);margin:0 0 22px}
+textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer}
+.tr{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:var(--mute);font-size:15px}
+.tr select{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.go{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--bg);font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.6}
+#out{margin-top:26px}
+.v{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.v .r{color:var(--accent);font-weight:600;font-size:15px;margin:0 0 10px}
+.v .t{font-size:19px;margin:0 0 8px}
+.v .n{color:var(--mute);font-size:15px;margin:0;font-style:italic}
+.v .c{color:var(--mute);font-size:12px;margin:10px 0 0}
+.msg{color:var(--mute);text-align:center;padding:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Word for the Moment</h1>
+  <p class="sub">Tell me what you’re walking through, and I’ll find scripture that speaks to it.</p>
+  <textarea id="q" maxlength="500" placeholder="e.g. I’m anxious about a big decision at work…"></textarea>
+  <div class="chips" id="chips"></div>
+  <label class="tr">Translation
+    <select id="tr"><option>KJV</option><option>NKJV</option><option>CSB</option><option>NIV</option></select>
+  </label>
+  <button class="go" id="go">Find scripture</button>
+  <div id="out"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const q = $("q"), out = $("out"), go = $("go"), tr = $("tr");
+["Anxious","Afraid","Grieving","Tired","Lost","Angry","Guilty","Lonely","Grateful"].forEach((k) => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.textContent = k;
+  b.onclick = () => { q.value = "I’m feeling " + k.toLowerCase(); run(); };
+  $("chips").appendChild(b);
+});
+function say(s) { out.textContent = ""; const p = document.createElement("p"); p.className = "msg"; p.textContent = s; out.appendChild(p); }
+function el(cls, txt) { const p = document.createElement("p"); p.className = cls; p.textContent = txt; return p; }
+async function run() {
+  const text = q.value.trim();
+  if (!text) return say("Tell me what’s on your heart first.");
+  go.disabled = true; say("Searching the Scriptures…");
+  try {
+    const r = await fetch("/api/passages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, translation: tr.value }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Something went wrong.");
+    if (!d.verses.length) throw new Error("Couldn’t load passages. Try again.");
+    out.textContent = "";
+    d.verses.forEach((v) => {
+      const c = document.createElement("div"); c.className = "v";
+      c.append(el("r", v.ref + " (" + d.translation + ")"), el("t", "“" + v.text + "”"), el("n", v.note));
+      if (v.copyright) c.append(el("c", v.copyright));
+      out.appendChild(c);
+    });
+  } catch (e) { say(e.message); }
+  go.disabled = false;
+}
+go.onclick = run;
+</script>
+</body>
+</html>
