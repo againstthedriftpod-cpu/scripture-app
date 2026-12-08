@@ -26,6 +26,14 @@ textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1p
 .v .n{color:var(--mute);font-size:15px;margin:0;font-style:italic}
 .v .c{color:var(--mute);font-size:12px;margin:10px 0 0}
 .msg{color:var(--mute);text-align:center;padding:12px}
+.wh{font-size:22px;margin:40px 0 2px;font-weight:600}
+.ws{color:var(--mute);margin:0 0 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.vid{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.vid .th{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
+.vid img,.vid iframe{width:100%;height:100%;display:block;border:0;object-fit:cover}
+.vid .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.vid .tt{padding:10px 12px;font-size:15px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -39,6 +47,9 @@ textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1p
   </label>
   <button class="go" id="go">Find scripture</button>
   <div id="out"></div>
+  <h2 class="wh">Watch</h2>
+  <p class="ws">Against the Drift: Romans Series</p>
+  <div class="grid" id="vids"></div>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -70,6 +81,33 @@ async function run() {
   } catch (e) { say(e.message); }
   go.disabled = false;
 }
+// To add a video, add a line: { id: "YOUTUBE_ID", title: "Title" }
+const VIDEOS = [
+  { id: "tqNh7miUn-0", title: "A Nation Adrift" },
+  { id: "_Eq9wh-zHlI", title: "Transformed Minds. Sacrificial Lives" },
+  { id: "9psRlHzYqo4", title: "God is Faithful. So Why are we Boasting?" },
+  { id: "sj9Q6l4ULdc", title: "Zeal Isn’t Enough" },
+  { id: "229g32zJSUs", title: "Has God Failed?" },
+  { id: "X7yx8H1MWmE", title: "No Condemnation. No Separation." },
+  { id: "tm5jfv7fbPI", title: "The War Inside Every Christian" },
+  { id: "P-17SwBDVco", title: "Forgiveness Doesn’t Mean Permission" },
+];
+VIDEOS.forEach((v) => {
+  const c = document.createElement("div"); c.className = "vid";
+  const th = document.createElement("div"); th.className = "th";
+  const im = document.createElement("img"); im.loading = "lazy"; im.alt = v.title;
+  im.src = "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg";
+  const pl = document.createElement("div"); pl.className = "pl"; pl.textContent = "▶";
+  th.append(im, pl);
+  th.onclick = () => {
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&rel=0";
+    f.allow = "autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true; f.title = v.title;
+    th.textContent = ""; th.style.cursor = "auto"; th.appendChild(f);
+  };
+  const t = document.createElement("div"); t.className = "tt"; t.textContent = v.title;
+  c.append(th, t); $("vids").appendChild(c);
+});
 go.onclick = run;
 </script>
 </body>
