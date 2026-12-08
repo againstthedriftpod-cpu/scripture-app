@@ -26,7 +26,9 @@ textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1p
 .v .n{color:var(--mute);font-size:15px;margin:0;font-style:italic}
 .v .c{color:var(--mute);font-size:12px;margin:10px 0 0}
 .msg{color:var(--mute);text-align:center;padding:12px}
-.wh{font-size:22px;margin:40px 0 2px;font-weight:600}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 20px}
+.tab{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--accent);color:var(--bg)}
 .ws{color:var(--mute);margin:0 0 14px;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .vid{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -40,6 +42,8 @@ textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1p
 <main>
   <h1>Word for the Moment</h1>
   <p class="sub">Tell me what you’re walking through, and I’ll find scripture that speaks to it.</p>
+  <div class="tabs"><button class="tab on" data-t="scripture">Scripture</button><button class="tab" data-t="watch">Watch</button></div>
+  <section id="tab-scripture">
   <textarea id="q" maxlength="500" placeholder="e.g. I’m anxious about a big decision at work…"></textarea>
   <div class="chips" id="chips"></div>
   <label class="tr">Translation
@@ -47,9 +51,11 @@ textarea{width:100%;box-sizing:border-box;min-height:96px;padding:14px;border:1p
   </label>
   <button class="go" id="go">Find scripture</button>
   <div id="out"></div>
-  <h2 class="wh">Watch</h2>
+  </section>
+  <section id="tab-watch" hidden>
   <p class="ws">Against the Drift: Romans Series</p>
   <div class="grid" id="vids"></div>
+  </section>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -92,23 +98,11 @@ const VIDEOS = [
   { id: "tm5jfv7fbPI", title: "The War Inside Every Christian" },
   { id: "P-17SwBDVco", title: "Forgiveness Doesn’t Mean Permission" },
 ];
+function renderVideos() {
+$("vids").textContent = "";
 VIDEOS.forEach((v) => {
   const c = document.createElement("div"); c.className = "vid";
   const th = document.createElement("div"); th.className = "th";
   const im = document.createElement("img"); im.loading = "lazy"; im.alt = v.title;
   im.src = "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg";
-  const pl = document.createElement("div"); pl.className = "pl"; pl.textContent = "▶";
-  th.append(im, pl);
-  th.onclick = () => {
-    const f = document.createElement("iframe");
-    f.src = "https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&rel=0";
-    f.allow = "autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true; f.title = v.title;
-    th.textContent = ""; th.style.cursor = "auto"; th.appendChild(f);
-  };
-  const t = document.createElement("div"); t.className = "tt"; t.textContent = v.title;
-  c.append(th, t); $("vids").appendChild(c);
-});
-go.onclick = run;
-</script>
-</body>
-</html>
+  const pl = document.createElement("div"); pl.className = "pl";
