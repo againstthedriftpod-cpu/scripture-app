@@ -105,4 +105,28 @@ VIDEOS.forEach((v) => {
   const th = document.createElement("div"); th.className = "th";
   const im = document.createElement("img"); im.loading = "lazy"; im.alt = v.title;
   im.src = "https://i.ytimg.com/vi/" + v.id + "/hqdefault.jpg";
-  const pl = document.createElement("div"); pl.className = "pl";
+  const pl = document.createElement("div"); pl.className = "pl"; pl.textContent = "▶";
+  th.append(im, pl);
+  th.onclick = () => {
+    const f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + v.id + "?autoplay=1&rel=0";
+    f.allow = "autoplay; encrypted-media; picture-in-picture"; f.allowFullscreen = true; f.title = v.title;
+    th.textContent = ""; th.style.cursor = "auto"; th.appendChild(f);
+  };
+  const t = document.createElement("div"); t.className = "tt"; t.textContent = v.title;
+  c.append(th, t); $("vids").appendChild(c);
+});
+}
+renderVideos();
+document.querySelectorAll(".tab").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("on", x === b));
+    $("tab-scripture").hidden = b.dataset.t !== "scripture";
+    $("tab-watch").hidden = b.dataset.t !== "watch";
+    if (b.dataset.t !== "watch") renderVideos(); // stops any playing video
+  };
+});
+go.onclick = run;
+</script>
+</body>
+</html>
